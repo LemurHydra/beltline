@@ -31,11 +31,10 @@ jobs:
           echo "Resolved URL: $url"
           test -n "$url"
           curl -fsSL --retry 3 -A "$ua" "$url" -o /tmp/beltline-src.tar.gz
-          ls -l /tmp/beltline-src.tar.gz
-          file /tmp/beltline-src.tar.gz
           echo "24f6cb345fc9656c0093cce5e2f571cc5306b160262395a9c56ddfb6c79a8ba9  /tmp/beltline-src.tar.gz" | sha256sum -c -
-          tar -tzf /tmp/beltline-src.tar.gz | grep -qx 'package.json'
-          tar -xzf /tmp/beltline-src.tar.gz -C .
+          gzip -dc /tmp/beltline-src.tar.gz | gzip -dc > /tmp/beltline-src.tar
+          tar -tf /tmp/beltline-src.tar | grep -qx 'package.json'
+          tar -xf /tmp/beltline-src.tar -C .
           rm -f .github/workflows/import-source.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
