@@ -17,7 +17,6 @@ import {
   buildOccupancy,
   canPlace,
   canUseBeltCell,
-  findRoute,
   isInFootprint,
   keyOf,
   machineAt,
@@ -41,7 +40,6 @@ interface Props {
   focusZone: string | null;
   focusRequest: FocusRequest | null;
   onPlace: (x: number, y: number) => void;
-  onConnect: (sourceId: string, targetId: string, route: RouteCell[]) => void;
   onPaintBelts: (cells: RouteCell[]) => void;
   onSelect: (id: string | null) => void;
   onSellMachine: (id: string) => void;
@@ -62,13 +60,6 @@ interface Camera {
   cy: number;
   /** Visible height of the view in world units. */
   span: number;
-}
-
-interface PreviewState {
-  sourceId: string;
-  targetId: string | null;
-  route: RouteCell[] | null;
-  moved: boolean;
 }
 
 const DIR_VEC: Record<Dir, [number, number]> = {
@@ -342,7 +333,6 @@ export default function FactoryBoard({
   focusZone,
   focusRequest,
   onPlace,
-  onConnect,
   onPaintBelts,
   onSelect,
   onSellMachine,
@@ -365,13 +355,11 @@ export default function FactoryBoard({
   const cameraRef = useRef<Camera>(initialCamera);
 
   const [hover, setHover] = useState<Cell | null>(null);
-  const [preview, setPreview] = useState<PreviewState | null>(null);
-  const previewRef = useRef<PreviewState | null>(null);
   const [paintPreview, setPaintPreview] = useState<{ route: RouteCell[]; endMachineId: string | null } | null>(null);
   const lastDirRef = useRef<Dir>('right');
   const [beltDirHint, setBeltDirHint] = useState<Dir>('right');
   const dragRef = useRef<{
-    mode: 'connect' | 'erase' | 'pan' | 'tap-place' | 'tap-remove' | 'paint';
+    mode: 'erase' | 'pan' | 'tap-place' | 'tap-remove' | 'paint';
     sourceId?: string;
     startX: number;
     startY: number;
@@ -395,11 +383,6 @@ export default function FactoryBoard({
     cameraRef.current = clamped;
     setCameraState(clamped);
   }, []);
-
-  const setPreviewBoth = (next: PreviewState | null) => {
-    previewRef.current = next;
-    setPreview(next);
-  };
 
   const previewPaint = (drag: {
     path?: Cell[];
@@ -571,9 +554,8 @@ export default function FactoryBoard({
     return () => svg.removeEventListener('wheel', onWheel);
   }, [zoomAt]);
 
-  /* Clear previews when the player switches tool. */
+  /* Clear the paint preview when the player switches tool. */
   useEffect(() => {
-    setPreviewBoth(null);
     setPaintPreview(null);
   }, [tool]);
 
@@ -613,7 +595,6 @@ export default function FactoryBoard({
       pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointersRef.current.size === 2) {
         dragRef.current = null;
-        setPreviewBoth(null);
         setPaintPreview(null);
         const pts = [...pointersRef.current.values()];
         pinchRef.current = {
@@ -747,13 +728,16 @@ export default function FactoryBoard({
     if (m) {
       e.preventDefault();
       dragRef.current = {
-        mode: 'connect',
+        mode: 'paint',
         sourceId: m.id,
         startX: e.clientX,
         startY: e.clientY,
         pointerId: e.pointerId,
         moved: false,
+        path: [],
+        endMachineId: null,
       };
+      // Pressing a machine starts a free belt drag right away, even in Select mode.
       try {
         svgRef.current?.setPointerCapture(e.pointerId);
       } catch {
@@ -845,24 +829,9 @@ export default function FactoryBoard({
     if (drag.mode === 'paint') {
       if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 4) {
         drag.moved = true;
-        setPreviewBoth(null);
       }
       if (!drag.moved) return;
       extendPaintForCell(cell);
-      return;
-    }
-
-    if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 5) {
-      drag.moved = true;
-    }
-    if (!drag.moved || !drag.sourceId) return;
-
-    const m = machineAt(s, cell.x, cell.y);
-    if (m && m.id !== drag.sourceId) {
-      const route = findRoute(s, drag.sourceId, m.id);
-      setPreviewBoth({ sourceId: drag.sourceId, targetId: m.id, route, moved: true });
-    } else {
-      setPreviewBoth({ sourceId: drag.sourceId, targetId: null, route: null, moved: true });
     }
   };
 
@@ -911,6 +880,7 @@ export default function FactoryBoard({
       const path = drag.path ?? [];
       if (!drag.moved) {
         if (drag.sourceId) {
+          if (tool === 'build') onCancelTool();
           onSelect(drag.sourceId);
           return;
         }
@@ -943,32 +913,12 @@ export default function FactoryBoard({
       }
       return;
     }
-
-    if (!drag.moved) {
-      if (drag.sourceId) {
-        if (tool === 'build') onCancelTool();
-        onSelect(drag.sourceId);
-      }
-      setPreviewBoth(null);
-      return;
-    }
-
-    const p = previewRef.current;
-    if (p?.route && p.targetId) {
-      onConnect(p.sourceId, p.targetId, p.route);
-    } else if (p?.targetId) {
-      onHint('No clear path. Walls, locked rooms and machines block belts. Try another route or room.', 'warn');
-    } else {
-      onHint('Drop on another machine to lay a belt.', 'info');
-    }
-    setPreviewBoth(null);
   };
 
   const cancelDrag = () => {
     dragRef.current = null;
     pinchRef.current = null;
     pointersRef.current.clear();
-    setPreviewBoth(null);
     setPaintPreview(null);
   };
 
@@ -1011,11 +961,6 @@ export default function FactoryBoard({
           check: canPlace(s, previewDefId, hover.x, hover.y),
         }
       : null;
-
-  const previewRoute = preview?.route ?? null;
-  const previewSource = preview?.sourceId ? s.machines.find((m) => m.id === preview.sourceId) : undefined;
-  const previewTarget =
-    preview?.targetId ? s.machines.find((m) => m.id === preview.targetId) : undefined;
 
   const halfH = camera.span / 2;
   const halfW = halfH * aspect;
@@ -1291,68 +1236,6 @@ export default function FactoryBoard({
           ))}
         </g>
 
-        {/* Route preview while dragging from machine to machine */}
-        {previewRoute && previewSource && previewTarget && (() => {
-          const sDef = getMachineDef(previewSource.defId);
-          const tDef = getMachineDef(previewTarget.defId);
-          return (
-            <g className="route-preview" pointerEvents="none">
-              {previewRoute.map((c, i) => {
-                const cx = c.x * CELL + CELL / 2;
-                const cy = c.y * CELL + CELL / 2;
-                const [dx, dy] = DIR_VEC[c.dir];
-                return (
-                  <g key={`route-${i}-${c.x}-${c.y}`}>
-                    <rect
-                      x={c.x * CELL + 4}
-                      y={c.y * CELL + 4}
-                      width={CELL - 8}
-                      height={CELL - 8}
-                      rx={8}
-                      fill="rgba(108,197,176,0.24)"
-                    />
-                    <line
-                      x1={cx}
-                      y1={cy}
-                      x2={cx + dx * 27}
-                      y2={cy + dy * 27}
-                      stroke="#B7F1E2"
-                      strokeWidth={5}
-                      strokeLinecap="round"
-                      strokeDasharray="3 9"
-                    />
-                    <circle cx={cx} cy={cy} r={7} fill="#B7F1E2" />
-                  </g>
-                );
-              })}
-              <rect
-                x={previewSource.x * CELL + 1}
-                y={previewSource.y * CELL}
-                width={sDef.w * CELL - 2}
-                height={sDef.h * CELL - 2}
-                rx={16}
-                fill="rgba(108,197,176,0.1)"
-                stroke="#9CEBD8"
-                strokeWidth={3.6}
-                strokeDasharray="10 8"
-                strokeLinecap="round"
-              />
-              <rect
-                x={previewTarget.x * CELL + 1}
-                y={previewTarget.y * CELL}
-                width={tDef.w * CELL - 2}
-                height={tDef.h * CELL - 2}
-                rx={16}
-                fill="rgba(242,193,78,0.1)"
-                stroke="#FFD27A"
-                strokeWidth={3.8}
-                strokeDasharray="10 8"
-                strokeLinecap="round"
-              />
-            </g>
-          );
-        })()}
-
         {/* Free belt painting preview */}
         {paintPreview && paintPreview.route.length > 0 && (() => {
           const endM = paintPreview.endMachineId
@@ -1412,35 +1295,8 @@ export default function FactoryBoard({
           );
         })()}
 
-        {/* Target highlighted but blocked */}
-        {preview && preview.moved && preview.targetId && !preview.route && previewTarget && (() => {
-          const tDef = getMachineDef(previewTarget.defId);
-          const tw = tDef.w * CELL;
-          const th = tDef.h * CELL;
-          return (
-            <g pointerEvents="none">
-              <rect
-                x={previewTarget.x * CELL + 2}
-                y={previewTarget.y * CELL + 1}
-                width={tw - 4}
-                height={th - 3}
-                rx={16}
-                fill="rgba(229,107,93,0.12)"
-                stroke="#F08B7D"
-                strokeWidth={3.6}
-                strokeDasharray="10 8"
-                strokeLinecap="round"
-              />
-              <g transform={`translate(${previewTarget.x * CELL + tw / 2} ${previewTarget.y * CELL + th / 2})`}>
-                <circle r={22} fill="#F7F1E3" stroke="#0D2326" strokeWidth={3} />
-                <path d="M-8 -8 8 8M8 -8 -8 8" stroke="#C84636" strokeWidth={5} strokeLinecap="round" />
-              </g>
-            </g>
-          );
-        })()}
-
         {/* Hover caret for belt mode */}
-        {tool === 'belt' && hover && !preview && !paintPreview && (
+        {tool === 'belt' && hover && !paintPreview && (
           <g pointerEvents="none">
             <rect
               x={hover.x * CELL + 4}

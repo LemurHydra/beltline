@@ -56,10 +56,10 @@ export function HelpModal({ firstTime, onClose, onReset }: HelpProps) {
             <span className="step-num">2</span>
             <h3>Lay belts</h3>
             <p>
-              Pick Belt line and drag across free floor, grass yards or service lanes to draw a path. Belts turn as
-              you drag. Drag onto a machine to connect the end, or click a belt to turn it one quarter. You can also
-              drag from one machine onto another and let the game find a path. Goods flow smoothly along the belt,
-              one package each tick, so add a second belt when a machine needs more input.
+              Drag from a machine, or pick Belt line and drag anywhere on free floor, grass yards or service lanes.
+              Belts follow your drag and turn at corners. You can stop anywhere, or drag onto another machine to
+              connect the end. Click a belt to turn it one quarter. Goods flow smoothly along the belt, one package
+              each tick, so add a second belt when a machine needs more input.
             </p>
           </li>
           <li>
@@ -79,7 +79,7 @@ export function HelpModal({ firstTime, onClose, onReset }: HelpProps) {
               <li>Each machine shows its recipe and size in Build. It only accepts the goods it needs.</li>
               <li>Use the Select tool and drag empty floor to move the map. Scroll, pinch or use the buttons to zoom. Click the mini map to jump.</li>
               <li>Belts can cross yards and lanes, but walls, pillars and machines block them.</li>
-              <li>In Belt line, click a belt once to turn it to the next direction, or right-click to remove it.</li>
+              <li>In Belt line, click a belt once to turn it to the next direction, or right-click to remove it. A belt can stop at any free tile.</li>
               <li>Ratios matter: four ore buyers keep one iron foundry busy at full speed.</li>
               <li>Right-click sells a machine for half price, or removes one belt tile.</li>
               <li>If a machine waits for input, check every belt on the way back to the buyer.</li>
