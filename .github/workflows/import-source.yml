@@ -25,10 +25,15 @@ jobs:
             echo "Source already present."
             exit 0
           fi
-          page=$(curl -fsSL --retry 3 "https://tmpfiles.org/wRAerN2gbw5b/beltline-src.tar.gz")
+          ua="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36"
+          page=$(curl -fsSL --retry 3 -A "$ua" "https://tmpfiles.org/wRAerN2gbw5b/beltline-src.tar.gz")
           url=$(printf '%s' "$page" | grep -oE 'https://tmpfiles\.org/dl/[^"]+' | head -n 1)
+          echo "Resolved URL: $url"
           test -n "$url"
-          curl -fsSL --retry 3 "$url" -o /tmp/beltline-src.tar.gz
+          curl -fsSL --retry 3 -A "$ua" "$url" -o /tmp/beltline-src.tar.gz
+          ls -l /tmp/beltline-src.tar.gz
+          file /tmp/beltline-src.tar.gz
+          echo "24f6cb345fc9656c0093cce5e2f571cc5306b160262395a9c56ddfb6c79a8ba9  /tmp/beltline-src.tar.gz" | sha256sum -c -
           tar -tzf /tmp/beltline-src.tar.gz | grep -qx 'package.json'
           tar -xzf /tmp/beltline-src.tar.gz -C .
           rm -f .github/workflows/import-source.yml
