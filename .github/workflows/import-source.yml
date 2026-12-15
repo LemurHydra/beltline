@@ -1,0 +1,39 @@
+name: Import source
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-source
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Unpack Beltline source
+        run: |
+          set -euo pipefail
+          if [ -f package.json ] && [ -d src/game ]; then
+            echo "Source already present."
+            exit 0
+          fi
+          page=$(curl -fsSL --retry 3 "https://tmpfiles.org/wRAerN2gbw5b/beltline-src.tar.gz")
+          url=$(printf '%s' "$page" | grep -oE 'https://tmpfiles\.org/dl/[^"]+' | head -n 1)
+          test -n "$url"
+          curl -fsSL --retry 3 "$url" -o /tmp/beltline-src.tar.gz
+          tar -tzf /tmp/beltline-src.tar.gz | grep -qx 'package.json'
+          tar -xzf /tmp/beltline-src.tar.gz -C .
+          rm -f .github/workflows/import-source.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import Beltline source files"
+          git push origin HEAD:main
