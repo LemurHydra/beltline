@@ -28,7 +28,8 @@ jobs:
           test -n "$url"
           curl -fsSL --retry 3 -A "$ua" "$url" -o /tmp/beltline-v2.tar.gz
           echo "e86a05e68464ce0e98b7b526d8f41daf8517fda447af555ece10d06da9caf941  /tmp/beltline-v2.tar.gz" | sha256sum -c -
-          tar -tzf /tmp/beltline-v2.tar.gz | grep -qx 'package.json'
+          tar -tzf /tmp/beltline-v2.tar.gz > /tmp/beltline-list.txt
+          grep -qx 'package.json' /tmp/beltline-list.txt
           tar -xzf /tmp/beltline-v2.tar.gz -C .
           rm -f .github/workflows/update-source.yml
           git config user.name "github-actions[bot]"
