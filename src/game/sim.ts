@@ -376,7 +376,9 @@ export function sellMachine(s: GameState, id: string): { refund: number; machine
 
 export function removeBelt(s: GameState, key: string): boolean {
   if (!s.belts[key]) return false;
-  delete s.belts[key];
+  const next = { ...s.belts };
+  delete next[key];
+  s.belts = next;
   return true;
 }
 
@@ -540,15 +542,13 @@ export function applyRoute(s: GameState, route: RouteCell[]): boolean {
     if (!inBounds(cell.x, cell.y) || !canUseBeltCell(s, cell.x, cell.y)) return false;
     if (occ.has(keyOf(cell.x, cell.y))) return false;
   }
+  const next: BeltMap = { ...s.belts };
   for (const cell of route) {
     const k = keyOf(cell.x, cell.y);
-    const existing = s.belts[k];
-    if (existing) {
-      existing.dir = cell.dir;
-    } else {
-      s.belts[k] = { dir: cell.dir };
-    }
+    const existing = next[k];
+    next[k] = existing ? { ...existing, dir: cell.dir } : { dir: cell.dir };
   }
+  s.belts = next;
   return true;
 }
 

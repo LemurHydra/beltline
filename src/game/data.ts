@@ -517,7 +517,7 @@ export function upgradeCost(def: UpgradeDef, level: number): number {
   return Math.round(def.base * Math.pow(def.growth, level));
 }
 
-export const TICK_SECONDS = 0.6;
+export const TICK_SECONDS = 0.9;
 export const OFFLINE_CAP_SECONDS = 4 * 60 * 60;
 
 /* The factory map lives in ./map.ts so the original room layout stays separate. */

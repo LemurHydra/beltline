@@ -966,7 +966,35 @@ kbd {
 }
 
 .belt-item {
-  animation: itemIn 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  will-change: transform;
+}
+
+.belt-tread {
+  animation-name: beltTread;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.belt-tread.is-reverse {
+  animation-name: beltTreadReverse;
+}
+
+@keyframes beltTread {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+@keyframes beltTreadReverse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 32;
+  }
 }
 
 .route-preview line {
@@ -2786,6 +2814,7 @@ kbd {
 
 .board-svg.is-paused .machine-sprite *,
 .board-svg.is-paused .belt-item,
+.board-svg.is-paused .belt-tread,
 .board-svg.is-paused .route-preview line {
   animation-play-state: paused !important;
 }

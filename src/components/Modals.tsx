@@ -56,8 +56,10 @@ export function HelpModal({ firstTime, onClose, onReset }: HelpProps) {
             <span className="step-num">2</span>
             <h3>Lay belts</h3>
             <p>
-              Drag from one machine onto another. The belt finds its own path across floor, grass yards and service
-              lanes. It moves one package each tick, so add a second belt when a machine needs more input.
+              Pick Belt line and drag across free floor, grass yards or service lanes to draw a path. Belts turn as
+              you drag. Drag onto a machine to connect the end, or click a belt to turn it one quarter. You can also
+              drag from one machine onto another and let the game find a path. Goods flow smoothly along the belt,
+              one package each tick, so add a second belt when a machine needs more input.
             </p>
           </li>
           <li>
@@ -75,12 +77,13 @@ export function HelpModal({ firstTime, onClose, onReset }: HelpProps) {
             <h4>Good to know</h4>
             <ul>
               <li>Each machine shows its recipe and size in Build. It only accepts the goods it needs.</li>
-              <li>Drag empty floor to move the map. Scroll, pinch or use the buttons to zoom. Click the mini map to jump.</li>
+              <li>Use the Select tool and drag empty floor to move the map. Scroll, pinch or use the buttons to zoom. Click the mini map to jump.</li>
               <li>Belts can cross yards and lanes, but walls, pillars and machines block them.</li>
+              <li>In Belt line, click a belt once to turn it to the next direction, or right-click to remove it.</li>
               <li>Ratios matter: four ore buyers keep one iron foundry busy at full speed.</li>
               <li>Right-click sells a machine for half price, or removes one belt tile.</li>
               <li>If a machine waits for input, check every belt on the way back to the buyer.</li>
-              <li>A tick is 0.6 seconds at normal speed. The pause and speed buttons change how fast ticks pass.</li>
+              <li>A tick is 0.9 seconds at normal speed. The pause and speed buttons change how fast ticks pass.</li>
               <li>Your factory runs while you are away, for up to four hours at normal speed.</li>
             </ul>
           </div>

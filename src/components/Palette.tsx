@@ -95,14 +95,14 @@ export default function Palette({
           className={`tool-btn${tool === 'belt' ? ' is-active' : ''}`}
           onClick={() => onPickTool('belt')}
           aria-pressed={tool === 'belt'}
-          title="Belt line. Drag from one machine onto another. Belts are free and run on floor, yard and lane tiles."
+          title="Belt line. Drag to draw belts freely on floor, yard and lane tiles. Click a belt to turn it. Drag onto a machine to connect."
           data-testid="tool-belt"
         >
           <span className="tool-icon">
             <IconBelt size={22} />
           </span>
           <span className="tool-name">Belt line</span>
-          <span className="tool-note">Drag machine to machine. Free.</span>
+          <span className="tool-note">Draw freely. Click a belt to turn it.</span>
         </button>
         <button
           type="button"
@@ -174,7 +174,7 @@ export default function Palette({
 
       <div className="palette-foot">
         <span>
-          Drag empty floor to move, scroll to zoom. <kbd>B</kbd> belts, <kbd>Space</kbd> pause.
+          Select tool: drag floor to move. Scroll to zoom. <kbd>B</kbd> belts, <kbd>Space</kbd> pause.
         </span>
       </div>
     </aside>

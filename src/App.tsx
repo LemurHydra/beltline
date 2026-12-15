@@ -176,6 +176,16 @@ export default function App() {
     rerender();
   };
 
+  const handlePaintBelts = (cells: RouteCell[]) => {
+    const g = gameRef.current;
+    if (!applyRoute(g, cells)) {
+      notify('That belt spot is blocked now. Try again.', 'warn');
+      return;
+    }
+    saveGame(g);
+    rerender();
+  };
+
   const handleRemoveBelt = (key: string) => {
     const g = gameRef.current;
     if (removeBelt(g, key)) {
@@ -433,14 +443,14 @@ export default function App() {
         : 'Floor ready';
   const lineClass = s.paused ? 'is-paused' : somethingRunning ? 'is-running' : 'is-idle';
 
-  let hint = 'Drag machine to machine for a belt. Drag empty floor to move. Scroll to zoom.';
+  let hint = 'Drag machine to machine for an auto belt. Pick Belt line to draw belts freely. Drag floor to move.';
   if (tool === 'build' && armedDefId) {
     const placing = getMachineDef(armedDefId);
     hint = `Placing ${placing.name} (${placing.w}×${placing.h}). Click free room floor, or drag from a machine to lay a belt.`;
   } else if (tool === 'remove') {
     hint = 'Bulldoze: click a machine to sell it, or drag across belts.';
   } else if (tool === 'belt') {
-    hint = 'Belt line: drag from one machine onto another. Belts cross floor, yards and lanes.';
+    hint = 'Belt line: drag to draw belts. Click a belt to turn it. Drag onto a machine to connect.';
   }
 
   const beltCount = Object.keys(s.belts).length;
@@ -488,6 +498,7 @@ export default function App() {
               focusRequest={focusRequest}
               onPlace={handlePlace}
               onConnect={handleConnect}
+              onPaintBelts={handlePaintBelts}
               onSelect={handleSelect}
               onSellMachine={handleSellMachine}
               onRemoveBelt={handleRemoveBelt}
