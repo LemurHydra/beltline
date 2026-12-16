@@ -2079,6 +2079,30 @@ kbd {
   gap: 12px;
 }
 
+.inspect-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin-left: auto;
+  padding: 0;
+  border-radius: 12px;
+  border: 1.5px solid rgba(13, 35, 38, 0.2);
+  background: rgba(13, 35, 38, 0.05);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.inspect-close:hover {
+  background: rgba(13, 35, 38, 0.11);
+}
+
+.inspect-close:active {
+  transform: translateY(1px);
+}
+
 .inspect-thumb {
   flex: none;
   display: flex;

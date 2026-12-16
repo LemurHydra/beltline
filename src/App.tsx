@@ -110,6 +110,11 @@ export default function App() {
       setSideTab('research');
       return;
     }
+    // Tapping the armed part again cancels placement.
+    if (tool === 'build' && armedDefId === defId) {
+      cancelTool();
+      return;
+    }
     setArmedDefId(defId);
     setTool('build');
     setSelectedId(null);
@@ -529,6 +534,7 @@ export default function App() {
           onBuyZone={handleBuyZone}
           onShowZone={handleShowZone}
           onSellSelected={handleSellMachine}
+          onClearSelected={() => handleSelect(null)}
         />
       </main>
 

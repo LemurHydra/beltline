@@ -373,6 +373,8 @@ export default function FactoryBoard({
     startCellKey?: string;
     startExisting?: boolean;
     startDir?: Dir;
+    /** Finger movement that still counts as a tap, in screen pixels. */
+    slop?: number;
   } | null>(null);
   const erasedRef = useRef<Set<string>>(new Set());
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -582,6 +584,7 @@ export default function FactoryBoard({
       pointerId: e.pointerId,
       moved: false,
       startCamera: { ...cameraRef.current },
+      slop: e.pointerType === 'touch' ? 12 : 5,
     };
     try {
       svgRef.current?.setPointerCapture(e.pointerId);
@@ -632,6 +635,7 @@ export default function FactoryBoard({
         moved: false,
         cellX: cell.x,
         cellY: cell.y,
+        slop: isTouch ? 12 : 7,
       };
       try {
         svgRef.current?.setPointerCapture(e.pointerId);
@@ -655,6 +659,7 @@ export default function FactoryBoard({
         cellX: cell.x,
         cellY: cell.y,
         startCamera: { ...cameraRef.current },
+        slop: isTouch ? 12 : 6,
       };
       try {
         svgRef.current?.setPointerCapture(e.pointerId);
@@ -713,6 +718,7 @@ export default function FactoryBoard({
         startCellKey: existing ? keyOf(cell.x, cell.y) : undefined,
         startExisting: !!existing,
         startDir: existing?.dir,
+        slop: isTouch ? 10 : 4,
       };
       dragRef.current = drag;
       try {
@@ -736,6 +742,7 @@ export default function FactoryBoard({
         moved: false,
         path: [],
         endMachineId: null,
+        slop: isTouch ? 10 : 4,
       };
       // Pressing a machine starts a free belt drag right away, even in Select mode.
       try {
@@ -774,9 +781,10 @@ export default function FactoryBoard({
 
     // A click that moves turns into a map pan instead of placing a machine.
     if (drag.mode === 'tap-place') {
-      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 6) {
+      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > (drag.slop ?? 6)) {
         drag.moved = true;
         drag.mode = 'pan';
+        drag.slop = 5;
       } else if (!drag.moved) {
         return;
       }
@@ -785,7 +793,7 @@ export default function FactoryBoard({
     if (drag.mode === 'pan') {
       const dx = e.clientX - drag.startX;
       const dy = e.clientY - drag.startY;
-      if (!drag.moved && Math.hypot(dx, dy) > 5) drag.moved = true;
+      if (!drag.moved && Math.hypot(dx, dy) > (drag.slop ?? 5)) drag.moved = true;
       if (!drag.moved || !drag.startCamera) return;
       const wpp = drag.startCamera.span / Math.max(1, sizeRef.current.h);
       commitCamera({
@@ -799,7 +807,7 @@ export default function FactoryBoard({
     if (!cell) return;
 
     if (drag.mode === 'tap-remove') {
-      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 7) {
+      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > (drag.slop ?? 7)) {
         drag.moved = true;
         drag.mode = 'erase';
         erasedRef.current = new Set();
@@ -827,7 +835,7 @@ export default function FactoryBoard({
     }
 
     if (drag.mode === 'paint') {
-      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 4) {
+      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > (drag.slop ?? 4)) {
         drag.moved = true;
       }
       if (!drag.moved) return;
@@ -878,12 +886,13 @@ export default function FactoryBoard({
     if (drag.mode === 'paint') {
       setPaintPreview(null);
       const path = drag.path ?? [];
+      // A press on a machine with no drawn belt tiles is a tap: select the machine.
+      if (drag.sourceId && path.length === 0) {
+        if (tool === 'build') onCancelTool();
+        onSelect(drag.sourceId);
+        return;
+      }
       if (!drag.moved) {
-        if (drag.sourceId) {
-          if (tool === 'build') onCancelTool();
-          onSelect(drag.sourceId);
-          return;
-        }
         if (drag.startExisting && drag.startDir && path[0]) {
           const dir = rotateDirCW(drag.startDir);
           lastDirRef.current = dir;
@@ -989,7 +998,7 @@ export default function FactoryBoard({
         width="100%"
         height="100%"
         role="application"
-        aria-label="Factory floor. Rooms have irregular walls and pillars. Drag from one machine to another to lay a belt. Drag empty floor to move the map. Scroll or pinch to zoom. Right-click sells or removes."
+        aria-label="Factory floor. Rooms have irregular walls and pillars. Drag from a machine to draw a belt and stop anywhere. Drag empty floor to move the map. Scroll or pinch to zoom. Right-click sells or removes."
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}

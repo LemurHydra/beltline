@@ -39,6 +39,7 @@ interface Props {
   onBuyZone: (id: string) => void;
   onShowZone: (id: string) => void;
   onSellSelected: (id: string) => void;
+  onClearSelected: () => void;
 }
 
 const TABS: Array<{ id: SideTab; label: string }> = [
@@ -410,8 +411,9 @@ function InspectTab({
   s,
   selectedId,
   onSellSelected,
+  onClearSelected,
   onTabChange,
-}: Pick<Props, 's' | 'selectedId' | 'onSellSelected' | 'onTabChange'>) {
+}: Pick<Props, 's' | 'selectedId' | 'onSellSelected' | 'onClearSelected' | 'onTabChange'>) {
   const machine = selectedId ? s.machines.find((m) => m.id === selectedId) : undefined;
   if (!machine) {
     return (
@@ -467,6 +469,18 @@ function InspectTab({
             <i aria-hidden="true" /> {status.label}
           </span>
         </div>
+        <button
+          type="button"
+          className="inspect-close"
+          onClick={onClearSelected}
+          aria-label="Close inspector and clear selection"
+          title="Clear selection"
+          data-testid="clear-selection"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+          </svg>
+        </button>
       </div>
 
       <p className="inspect-desc">{def.desc}</p>
@@ -509,6 +523,7 @@ export default function SidePanel({
   onBuyZone,
   onShowZone,
   onSellSelected,
+  onClearSelected,
 }: Props) {
   const rpReady = availableResearch(s) !== null;
   const upReady = upgradeReady(s);
@@ -545,7 +560,13 @@ export default function SidePanel({
         {tab === 'upgrades' && <UpgradesTab s={s} onBuyUpgrade={onBuyUpgrade} />}
         {tab === 'research' && <ResearchTab s={s} onBuyResearch={onBuyResearch} />}
         {tab === 'inspect' && (
-          <InspectTab s={s} selectedId={selectedId} onSellSelected={onSellSelected} onTabChange={onTabChange} />
+          <InspectTab
+            s={s}
+            selectedId={selectedId}
+            onSellSelected={onSellSelected}
+            onClearSelected={onClearSelected}
+            onTabChange={onTabChange}
+          />
         )}
       </div>
     </aside>
