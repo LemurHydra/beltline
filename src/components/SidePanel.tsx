@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ITEMS,
   RESEARCH,
@@ -414,6 +415,7 @@ function InspectTab({
   onClearSelected,
   onTabChange,
 }: Pick<Props, 's' | 'selectedId' | 'onSellSelected' | 'onClearSelected' | 'onTabChange'>) {
+  const [confirmSellId, setConfirmSellId] = useState<string | null>(null);
   const machine = selectedId ? s.machines.find((m) => m.id === selectedId) : undefined;
   if (!machine) {
     return (
@@ -439,6 +441,7 @@ function InspectTab({
   const def = getMachineDef(machine.defId);
   const status = STATUS_INFO[machine.status];
   const refund = Math.floor(def.price * 0.5);
+  const confirmingSell = confirmSellId === machine.id;
   const outType = Object.keys(def.outputs ?? {})[0] as ItemType | undefined;
 
   const stats: Array<[string, string]> = [];
@@ -497,14 +500,39 @@ function InspectTab({
         ))}
       </div>
 
-      <button
-        type="button"
-        className="btn btn-danger btn-wide"
-        onClick={() => onSellSelected(machine.id)}
-        data-testid="sell-machine"
-      >
-        Sell machine for {fmtMoney(refund)}
-      </button>
+      {confirmingSell ? (
+        <div className="reset-confirm sell-confirm" data-testid="sell-confirm-box">
+          <span>This sells the machine for half price. This cannot be undone.</span>
+          <button
+            type="button"
+            className="btn btn-small btn-danger"
+            onClick={() => {
+              setConfirmSellId(null);
+              onSellSelected(machine.id);
+            }}
+            data-testid="sell-machine-confirm"
+          >
+            Yes, sell for {fmtMoney(refund)}
+          </button>
+          <button
+            type="button"
+            className="btn btn-small btn-ghost"
+            onClick={() => setConfirmSellId(null)}
+            data-testid="sell-machine-cancel"
+          >
+            Keep it
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-danger btn-wide"
+          onClick={() => setConfirmSellId(machine.id)}
+          data-testid="sell-machine"
+        >
+          Sell machine for {fmtMoney(refund)}
+        </button>
+      )}
       <p className="fine-note">Selling frees the tiles and pays half the machine price. Belts stay where they are.</p>
     </div>
   );

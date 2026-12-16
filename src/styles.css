@@ -2652,6 +2652,10 @@ kbd {
   color: var(--muted);
 }
 
+.sell-confirm {
+  margin-bottom: 10px;
+}
+
 .reset-confirm {
   display: flex;
   align-items: center;

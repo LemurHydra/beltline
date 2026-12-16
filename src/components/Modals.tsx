@@ -79,9 +79,10 @@ export function HelpModal({ firstTime, onClose, onReset }: HelpProps) {
               <li>Each machine shows its recipe and size in Build. It only accepts the goods it needs.</li>
               <li>Use the Select tool and drag empty floor to move the map. Scroll, pinch or use the buttons to zoom. Click the mini map to jump.</li>
               <li>Belts can cross yards and lanes, but walls, pillars and machines block them.</li>
-              <li>In Belt line, click a belt once to turn it to the next direction, or right-click to remove it. A belt can stop at any free tile.</li>
+              <li>In Belt line, click a belt once to turn it to the next direction. A belt can stop at any free tile.</li>
+              <li>Belts connect to machines only when you draw from a machine or end a belt on a machine. A belt that passes nearby does not connect.</li>
               <li>Ratios matter: four ore buyers keep one iron foundry busy at full speed.</li>
-              <li>Right-click sells a machine for half price, or removes one belt tile.</li>
+              <li>Use Bulldoze to remove belts. In Bulldoze, click a machine to sell it for half price. The inspector also sells a machine after you confirm.</li>
               <li>If a machine waits for input, check every belt on the way back to the buyer.</li>
               <li>A tick is 0.9 seconds at normal speed. The pause and speed buttons change how fast ticks pass.</li>
               <li>Your factory runs while you are away, for up to four hours at normal speed.</li>

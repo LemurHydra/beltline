@@ -439,9 +439,9 @@ export default function App() {
     const placing = getMachineDef(armedDefId);
     hint = `Placing ${placing.name} (${placing.w}×${placing.h}). Click free room floor, or drag from a machine to draw a belt.`;
   } else if (tool === 'remove') {
-    hint = 'Bulldoze: click a machine to sell it, or drag across belts.';
+    hint = 'Bulldoze: click a machine to sell it, or drag across belts. Right-click never deletes.';
   } else if (tool === 'belt') {
-    hint = 'Belt line: drag anywhere to draw belts. Click a belt to turn it. Drag onto a machine to connect.';
+    hint = 'Belt line: drag anywhere to draw belts. Click a belt to turn it. Drag from or onto a machine to connect.';
   }
 
   const beltCount = Object.keys(s.belts).length;

@@ -12,6 +12,10 @@ export interface Item {
 export interface BeltTile {
   dir: Dir;
   item?: Item;
+  /** Machine that feeds this belt tile. Set when a line is drawn from a machine. */
+  fromMachineId?: string;
+  /** Machine that takes goods from this belt tile. Set when a line is drawn onto a machine. */
+  toMachineId?: string;
 }
 
 export type BeltMap = Record<string, BeltTile>;
@@ -61,6 +65,8 @@ export interface RouteCell {
   x: number;
   y: number;
   dir: Dir;
+  fromMachineId?: string;
+  toMachineId?: string;
 }
 
 export interface OfflineReport {

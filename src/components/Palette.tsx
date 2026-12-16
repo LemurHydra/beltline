@@ -95,7 +95,7 @@ export default function Palette({
           className={`tool-btn${tool === 'belt' ? ' is-active' : ''}`}
           onClick={() => onPickTool('belt')}
           aria-pressed={tool === 'belt'}
-          title="Belt line. Drag anywhere to draw belts freely on floor, yard and lane tiles. Press a machine to draw from it. Click a belt to turn it. Drag onto a machine to connect."
+          title="Belt line. Drag anywhere to draw belts freely on floor, yard and lane tiles. Press a machine to draw from it. Click a belt to turn it. Drag onto a machine to connect. Belts do not connect to nearby machines on their own."
           data-testid="tool-belt"
         >
           <span className="tool-icon">
@@ -109,7 +109,7 @@ export default function Palette({
           className={`tool-btn${tool === 'remove' ? ' is-active' : ''}`}
           onClick={() => onPickTool('remove')}
           aria-pressed={tool === 'remove'}
-          title="Bulldoze. Click a machine to sell it for half price, or drag across belts to remove them."
+          title="Bulldoze. Click a machine to sell it for half price, or drag across belts to remove them. Right-click never deletes."
           data-testid="tool-remove"
         >
           <span className="tool-icon">

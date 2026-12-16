@@ -22,7 +22,7 @@ import {
   machineAt,
   machineCells,
 } from '../game/sim';
-import type { GameState, Machine, RouteCell, Tool } from '../game/types';
+import type { BeltTile, GameState, Machine, RouteCell, Tool } from '../game/types';
 import BeltItemsLayer from './BeltItemsLayer';
 import { MachineSprite } from './graphics';
 import { TERRAIN_URL, ZONE_FLOOR_PATH } from './mapArt';
@@ -131,6 +131,10 @@ function paintCellsToRoute(
       if (!dir) dir = fallbackDir;
     }
     route.push({ x: c.x, y: c.y, dir: dir ?? fallbackDir });
+  }
+  if (route.length > 0) {
+    if (sourceId) route[0].fromMachineId = sourceId;
+    if (endMachineId) route[route.length - 1].toMachineId = endMachineId;
   }
   return route;
 }
@@ -261,15 +265,18 @@ function beltArms(
   occ: ReturnType<typeof buildOccupancy>,
   x: number,
   y: number,
-  dir: Dir,
+  belt: BeltTile,
 ): BeltArm[] {
   const arms: BeltArm[] = [];
+  const { dir } = belt;
   const [vx, vy] = DIR_VEC[dir];
   const forwardKey = keyOf(x + vx, y + vy);
-  const forward = !!belts[forwardKey] || occ.has(forwardKey);
-  // The exit arm reaches the tile edge when a belt or machine is ahead.
-  // Otherwise it ends in a short rounded stub.
-  arms.push({ dir, len: forward ? CELL / 2 : 16, flow: 1 });
+  const forwardBelt = belts[forwardKey];
+  const forwardMachine = occ.get(forwardKey);
+  const forwardLinked = !!forwardBelt || (!!forwardMachine && belt.toMachineId === forwardMachine.id);
+  // The exit arm reaches the tile edge only when a belt is ahead or this belt
+  // was drawn onto a machine. Otherwise it ends in a short rounded stub.
+  arms.push({ dir, len: forwardLinked ? CELL / 2 : 16, flow: 1 });
 
   for (const d of DIRS4) {
     if (d === dir) continue;
@@ -282,9 +289,12 @@ function beltArms(
       // Draw an entry arm when the neighbour belt points into this tile.
       const [ndx, ndy] = DIR_VEC[nb.dir];
       if (nx + ndx === x && ny + ndy === y) arms.push({ dir: d, len: CELL / 2, flow: -1 });
-    } else if (occ.has(nk)) {
-      // A belt next to a machine connects to it on that side.
-      arms.push({ dir: d, len: CELL / 2, flow: -1 });
+    } else {
+      const nearbyMachine = occ.get(nk);
+      // Only a belt drawn from a machine gets an entry arm from that machine.
+      if (nearbyMachine && belt.fromMachineId === nearbyMachine.id) {
+        arms.push({ dir: d, len: CELL / 2, flow: -1 });
+      }
     }
   }
   return arms;
@@ -309,7 +319,12 @@ function machinePorts(s: GameState): BeltPort[] {
         const nx = fx + dx;
         const ny = fy + dy;
         const nk = keyOf(nx, ny);
-        if (!s.belts[nk]) continue;
+        const belt = s.belts[nk];
+        if (!belt) continue;
+        const [bx, by] = DIR_VEC[belt.dir];
+        const linkedOut = belt.fromMachineId === m.id;
+        const linkedIn = belt.toMachineId === m.id && isInFootprint(m, nx + bx, ny + by);
+        if (!linkedOut && !linkedIn) continue;
         const key = `${m.id}:${nk}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -932,20 +947,9 @@ export default function FactoryBoard({
   };
 
   const handleContextMenu = (e: ReactMouseEvent<SVGSVGElement>) => {
+    // Right-click never deletes. Use the Bulldoze tool to remove things.
     e.preventDefault();
-    const cell = cellFromEvent(e.clientX, e.clientY);
-    if (!cell) return;
-    const m = machineAt(s, cell.x, cell.y);
-    if (m) {
-      onSellMachine(m.id);
-      return;
-    }
-    if (tool === 'build') {
-      onCancelTool();
-      return;
-    }
-    const k = keyOf(cell.x, cell.y);
-    if (s.belts[k]) onRemoveBelt(k);
+    if (tool === 'build') onCancelTool();
   };
 
   const handlePointerLeave = () => {
@@ -958,7 +962,7 @@ export default function FactoryBoard({
   const beltRibTime = `${(TICK_SECONDS / Math.max(1, s.speed) / 2).toFixed(3)}s`;
   const beltGeom = beltEntries.map(([key, belt]) => {
     const [x, y] = key.split(',').map(Number);
-    return { key, x, y, dir: belt.dir, arms: beltArms(s.belts, occ, x, y, belt.dir) };
+    return { key, x, y, dir: belt.dir, arms: beltArms(s.belts, occ, x, y, belt) };
   });
 
   const ghost =
@@ -998,7 +1002,7 @@ export default function FactoryBoard({
         width="100%"
         height="100%"
         role="application"
-        aria-label="Factory floor. Rooms have irregular walls and pillars. Drag from a machine to draw a belt and stop anywhere. Drag empty floor to move the map. Scroll or pinch to zoom. Right-click sells or removes."
+        aria-label="Factory floor. Rooms have irregular walls and pillars. Drag from a machine to draw a belt and stop anywhere. Drag empty floor to move the map. Scroll or pinch to zoom. Use Bulldoze to remove belts or sell machines."
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}

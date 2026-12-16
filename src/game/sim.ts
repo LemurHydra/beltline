@@ -21,7 +21,8 @@ import type { Dir, ItemType, MachineDef, ResearchId, UpgradeId } from './data';
 import type { BeltMap, GameState, Item, Machine, NextStep, OfflineReport, RouteCell } from './types';
 
 export const SAVE_KEY = 'beltline-save-v2';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
+const LEGACY_SAVE_VERSION = 2;
 export const OUT_QUEUE_CAP = 12;
 export const INPUT_CAP = 80;
 
@@ -88,10 +89,10 @@ export function newGame(): GameState {
     rp: 0,
     machines: starter,
     belts: {
-      '17,18': { dir: 'right' },
-      '18,18': { dir: 'right' },
-      '23,18': { dir: 'right' },
-      '24,18': { dir: 'right' },
+      '17,18': { dir: 'right', fromMachineId: 'm1' },
+      '18,18': { dir: 'right', toMachineId: 'm2' },
+      '23,18': { dir: 'right', fromMachineId: 'm2' },
+      '24,18': { dir: 'right', toMachineId: 'm3' },
     },
     unlocked: [],
     upgrades: { foundry: 0, market: 0, lab: 0 },
@@ -121,7 +122,13 @@ export function loadGame(): { state: GameState; offline: OfflineReport | null; h
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SAVE_KEY) : null;
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<GameState>;
-      if (parsed && parsed.version === SAVE_VERSION && Array.isArray(parsed.machines) && parsed.belts) {
+      const saveVersion = parsed?.version;
+      if (
+        parsed &&
+        (saveVersion === SAVE_VERSION || saveVersion === LEGACY_SAVE_VERSION) &&
+        Array.isArray(parsed.machines) &&
+        parsed.belts
+      ) {
         const base = newGame();
         const s: GameState = {
           ...base,
@@ -209,6 +216,7 @@ export function loadGame(): { state: GameState; offline: OfflineReport | null; h
         }
         s.machines = machines;
 
+        const machineIds = new Set(machines.map((m) => m.id));
         const belts: BeltMap = {};
         for (const [key, rawB] of Object.entries(parsed.belts)) {
           if (!rawB || typeof rawB !== 'object') continue;
@@ -216,10 +224,27 @@ export function loadGame(): { state: GameState; offline: OfflineReport | null; h
           if (!canUseBeltCell(s, x, y) || occupied.has(key)) continue;
           const dir = rawB.dir;
           if (dir !== 'up' && dir !== 'right' && dir !== 'down' && dir !== 'left') continue;
+          const fromMachineId =
+            saveVersion === SAVE_VERSION &&
+            typeof rawB.fromMachineId === 'string' &&
+            machineIds.has(rawB.fromMachineId)
+              ? rawB.fromMachineId
+              : undefined;
+          const toMachineId =
+            saveVersion === SAVE_VERSION &&
+            typeof rawB.toMachineId === 'string' &&
+            machineIds.has(rawB.toMachineId)
+              ? rawB.toMachineId
+              : undefined;
           // Packages in transit are not saved; belts refill on the next ticks.
-          belts[key] = { dir };
+          belts[key] = {
+            dir,
+            ...(fromMachineId ? { fromMachineId } : {}),
+            ...(toMachineId ? { toMachineId } : {}),
+          };
         }
         s.belts = belts;
+        if (saveVersion === LEGACY_SAVE_VERSION) migrateLegacyLinks(s);
 
         // Make sure ids stay unique after loading.
         for (const m of s.machines) {
@@ -235,6 +260,27 @@ export function loadGame(): { state: GameState; offline: OfflineReport | null; h
     // A broken save should never stop the game from opening.
   }
   return { state: newGame(), offline: null, hadSave: false };
+}
+
+/** Old saves linked a belt to any nearby machine. Keep those links once, as explicit links. */
+function migrateLegacyLinks(s: GameState): void {
+  for (const m of s.machines) {
+    for (const [fx, fy] of machineCells(m)) {
+      for (const dir of DIRS) {
+        const [dx, dy] = DELTA[dir];
+        const nx = fx + dx;
+        const ny = fy + dy;
+        const belt = s.belts[keyOf(nx, ny)];
+        if (!belt) continue;
+        const [vx, vy] = DELTA[belt.dir];
+        if (isInFootprint(m, nx + vx, ny + vy)) {
+          if (!belt.toMachineId) belt.toMachineId = m.id;
+        } else if (!belt.fromMachineId) {
+          belt.fromMachineId = m.id;
+        }
+      }
+    }
+  }
 }
 
 export function saveGame(s: GameState): void {
@@ -546,7 +592,10 @@ export function applyRoute(s: GameState, route: RouteCell[]): boolean {
   for (const cell of route) {
     const k = keyOf(cell.x, cell.y);
     const existing = next[k];
-    next[k] = existing ? { ...existing, dir: cell.dir } : { dir: cell.dir };
+    const merged = existing ? { ...existing, dir: cell.dir } : { dir: cell.dir as Dir };
+    if (cell.fromMachineId) merged.fromMachineId = cell.fromMachineId;
+    if (cell.toMachineId) merged.toMachineId = cell.toMachineId;
+    next[k] = merged;
   }
   s.belts = next;
   return true;
@@ -570,9 +619,8 @@ function outgoingBeltCells(m: Machine, belts: BeltMap): string[] {
       if (seen.has(k)) continue;
       seen.add(k);
       const belt = belts[k];
-      if (!belt) continue;
-      const [tx, ty] = stepXY(nx, ny, belt.dir);
-      if (isInFootprint(m, tx, ty)) continue; // that belt feeds this machine
+      // Only a belt drawn from this machine takes its goods. Nearby belts stay separate.
+      if (!belt || belt.fromMachineId !== m.id) continue;
       out.push(k);
     }
   }
@@ -677,7 +725,14 @@ export function step(s: GameState, offline = false): TickResult {
   /* 2. Belts: move packages in lock-step, resolve merges, deliver to machines. */
   const snap = s.belts;
   const nextBelts: BeltMap = {};
-  for (const key of Object.keys(snap)) nextBelts[key] = { dir: snap[key].dir };
+  for (const key of Object.keys(snap)) {
+    const belt = snap[key];
+    nextBelts[key] = {
+      dir: belt.dir,
+      ...(belt.fromMachineId ? { fromMachineId: belt.fromMachineId } : {}),
+      ...(belt.toMachineId ? { toMachineId: belt.toMachineId } : {}),
+    };
+  }
 
   const occ = buildOccupancy(s.machines);
   const finalItem: Record<string, Item | undefined> = {};
@@ -726,7 +781,7 @@ export function step(s: GameState, offline = false): TickResult {
         done[key] = true;
         placed = true;
       }
-    } else if (targetMachine && deliverTo(targetMachine, item)) {
+    } else if (targetMachine && belt.toMachineId === targetMachine.id && deliverTo(targetMachine, item)) {
       done[key] = true;
       placed = true;
     }

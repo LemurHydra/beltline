@@ -31,6 +31,7 @@ interface VisualItem {
   qty: number;
   cellKey: string;
   dir: Dir;
+  toMachineId?: string;
   targetX: number;
   targetY: number;
   born: number;
@@ -86,6 +87,7 @@ interface LogicalItem {
   y: number;
   cellKey: string;
   dir: Dir;
+  toMachineId?: string;
 }
 
 /**
@@ -133,6 +135,7 @@ export default function BeltItemsLayer({ s }: { s: GameState }) {
         y: cy * CELL + CELL / 2,
         cellKey: key,
         dir: belt.dir,
+        toMachineId: belt.toMachineId,
       });
     }
 
@@ -147,6 +150,7 @@ export default function BeltItemsLayer({ s }: { s: GameState }) {
             type: l.item.type,
             qty: l.item.qty,
             dir: l.dir,
+            toMachineId: l.toMachineId,
             targetX: l.x,
             targetY: l.y,
           });
@@ -158,6 +162,7 @@ export default function BeltItemsLayer({ s }: { s: GameState }) {
             qty: l.item.qty,
             cellKey: l.cellKey,
             dir: l.dir,
+            toMachineId: l.toMachineId,
             targetX: l.x,
             targetY: l.y,
             born: prev.born,
@@ -180,6 +185,7 @@ export default function BeltItemsLayer({ s }: { s: GameState }) {
           qty: l.item.qty,
           cellKey: l.cellKey,
           dir: l.dir,
+          toMachineId: l.toMachineId,
           targetX: l.x,
           targetY: l.y,
           born: now,
@@ -198,7 +204,7 @@ export default function BeltItemsLayer({ s }: { s: GameState }) {
       const [dx, dy] = DIR_VEC[prev.dir];
       const mach = occ.get(keyOf(cx + dx, cy + dy));
       const inputTypes = mach ? MACHINES[mach.defId]?.inputs : undefined;
-      const accepted = !!mach && !!inputTypes && prev.type in inputTypes;
+      const accepted = !!mach && prev.toMachineId === mach.id && !!inputTypes && prev.type in inputTypes;
       if (accepted) {
         const portX = prev.targetX + dx * (CELL / 2);
         const portY = prev.targetY + dy * (CELL / 2);
