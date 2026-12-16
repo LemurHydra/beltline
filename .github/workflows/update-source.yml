@@ -16,7 +16,11 @@ jobs:
       - name: Apply source
         run: |
           set -euo pipefail
-          curl -fsSL -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36" -o /tmp/src.tar.gz "https://tmpfiles.org/dl/wAAa2XBOlPGL/beltline-src.tar.gz"
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
+          PAGE=$(curl -fsSL -A "$UA" "https://tmpfiles.org/wAAa2XBOlPGL/beltline-src.tar.gz")
+          URL=$(printf '%s' "$PAGE" | grep -oE 'https://tmpfiles.org/dl/[^"]+beltline-src.tar.gz' | head -1)
+          test -n "$URL"
+          curl -fsSL -A "$UA" -o /tmp/src.tar.gz "$URL"
           echo "3a5b39d2c1a8353d374a4e0faf8fbdd9e2c0e22277066783a7b805ee2719915b  /tmp/src.tar.gz" | sha256sum -c -
           mkdir -p /tmp/src
           tar -xzf /tmp/src.tar.gz -C /tmp/src
