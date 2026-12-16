@@ -81,7 +81,7 @@ svg {
 
 .app {
   width: 100%;
-  max-width: 1760px;
+  max-width: none;
   min-height: 100vh;
   margin: 0 auto;
   padding: 14px;
@@ -95,8 +95,8 @@ svg {
   grid-template-columns: 268px minmax(0, 1fr) 318px;
   gap: 14px;
   align-items: stretch;
-  height: calc(100vh - 112px);
-  min-height: 640px;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .panel {
@@ -817,11 +817,18 @@ kbd {
   white-space: nowrap;
 }
 
+.board-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+
 .map-shell {
   position: relative;
   flex: 1 1 auto;
   width: 100%;
-  min-height: 360px;
+  min-height: 240px;
   border-radius: 18px;
   overflow: hidden;
   background: #0c262a;
@@ -3001,6 +3008,40 @@ kbd {
 }
 
 /* -------------------------------- responsive ------------------------------ */
+
+@media (min-width: 1161px) {
+  .app {
+    height: 100vh;
+  }
+}
+
+@media (min-width: 1800px) {
+  .app {
+    padding: 18px;
+    gap: 18px;
+  }
+
+  .workspace {
+    grid-template-columns: clamp(280px, 15vw, 380px) minmax(0, 1fr) clamp(330px, 17vw, 440px);
+    gap: 18px;
+  }
+
+  .stage {
+    padding: 18px;
+  }
+}
+
+@media (min-width: 2400px) {
+  .app {
+    padding: 22px;
+    gap: 20px;
+  }
+
+  .workspace {
+    grid-template-columns: 380px minmax(0, 1fr) 440px;
+    gap: 20px;
+  }
+}
 
 @media (max-width: 1420px) {
   .workspace {
